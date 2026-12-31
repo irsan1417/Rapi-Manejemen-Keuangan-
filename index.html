@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f6f1" />
+    <meta name="description" content="Catat pemasukan dan pengeluaran, pantau saldo, dan kelola keuangan pribadimu." />
+    <title>Rapi — Manajemen Keuangan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="auth-gate" id="authGate">
+      <section class="auth-panel" aria-labelledby="authTitle">
+        <a class="brand auth-brand" href="#" aria-label="Rapi">
+          <span class="brand-mark" aria-hidden="true">r.</span>
+          <span>rapi<span class="brand-period">.</span></span>
+        </a>
+        <div class="auth-intro">
+          <p class="eyebrow">RUANG KEUANGAN PRIBADI</p>
+          <h1 id="authTitle">Masuk ke akunmu</h1>
+          <p id="authDescription">Masuk untuk melihat catatan keuanganmu.</p>
+        </div>
+        <div class="auth-tabs" id="authModeSwitch" role="group" aria-label="Aksi akun">
+          <button class="auth-tab is-selected" type="button" data-auth-mode="signin">Masuk</button>
+          <button class="auth-tab" type="button" data-auth-mode="signup">Buat akun</button>
+        </div>
+        <form class="auth-form" id="authForm">
+          <label class="form-field">
+            <span>Email</span>
+            <input id="emailInput" type="email" autocomplete="email" placeholder="nama@email.com" required />
+          </label>
+          <label class="form-field">
+            <span>Kata sandi</span>
+            <input id="passwordInput" type="password" autocomplete="current-password" minlength="8" placeholder="Minimal 8 karakter" required />
+          </label>
+          <button class="button button-primary auth-submit" id="authSubmitButton" type="submit">Masuk</button>
+        </form>
+        <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+        <div class="config-notice" id="configNotice" hidden></div>
+        <p class="auth-privacy">Data transaksi terhubung ke akunmu dan terlindungi oleh kebijakan akses database.</p>
+      </section>
+    </main>
+
+    <div class="app-shell" id="appShell" hidden>
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard" aria-label="Rapi, beranda">
+          <span class="brand-mark" aria-hidden="true">r.</span>
+          <span>rapi<span class="brand-period">.</span></span>
+        </a>
+
+        <div class="nav-caption">MENU</div>
+        <nav class="nav-list" aria-label="Navigasi utama">
+          <button class="nav-item is-active" type="button" data-view="dashboard">
+            <span class="nav-symbol" aria-hidden="true">▦</span>
+            <span>Ringkasan</span>
+          </button>
+          <button class="nav-item" type="button" data-view="transactions">
+            <span class="nav-symbol" aria-hidden="true">↕</span>
+            <span>Transaksi</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="local-dot" aria-hidden="true"></span>
+          <span>Data tersimpan di akunmu</span>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="todayLabel"></p>
+            <h1 id="pageTitle">Ringkasan keuangan</h1>
+          </div>
+          <div class="topbar-actions">
+            <span class="user-email" id="userEmail"></span>
+            <button class="button button-secondary sign-out-button" id="signOutButton" type="button">Keluar</button>
+            <button class="button button-primary" id="addTransactionButton" type="button">
+              <span aria-hidden="true">＋</span>
+              <span>Tambah transaksi</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="view" id="dashboardView" aria-label="Ringkasan keuangan">
+          <div class="summary-grid">
+            <article class="summary-card balance-card">
+              <div class="summary-topline">
+                <span class="summary-label">Total saldo</span>
+                <span class="summary-icon balance-icon" aria-hidden="true">↗</span>
+              </div>
+              <p class="summary-value" id="balanceValue">Rp0</p>
+              <p class="summary-footnote">Akumulasi dari semua transaksi</p>
+            </article>
+            <article class="summary-card income-card">
+              <div class="summary-topline">
+                <span class="summary-label">Pemasukan bulan ini</span>
+                <span class="summary-icon income-icon" aria-hidden="true">↓</span>
+              </div>
+              <p class="summary-value" id="incomeValue">Rp0</p>
+              <p class="summary-footnote" id="incomeCount">0 transaksi</p>
+            </article>
+            <article class="summary-card expense-card">
+              <div class="summary-topline">
+                <span class="summary-label">Pengeluaran bulan ini</span>
+                <span class="summary-icon expense-icon" aria-hidden="true">↑</span>
+              </div>
+              <p class="summary-value" id="expenseValue">Rp0</p>
+              <p class="summary-footnote" id="expenseCount">0 transaksi</p>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel trend-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">IKHTISAR</p>
+                  <h2>Arus keuangan</h2>
+                </div>
+                <div class="chart-legend" aria-label="Legenda grafik">
+                  <span><i class="legend-dot legend-income"></i>Masuk</span>
+                  <span><i class="legend-dot legend-expense"></i>Keluar</span>
+                </div>
+              </div>
+              <div class="chart" id="trendChart" aria-label="Grafik arus keuangan enam bulan terakhir"></div>
+            </section>
+
+            <section class="panel category-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">BULAN INI</p>
+                  <h2>Pengeluaran terbesar</h2>
+                </div>
+              </div>
+              <div class="category-list" id="categoryList"></div>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">AKTIVITAS TERBARU</p>
+                <h2>Transaksi terakhir</h2>
+              </div>
+              <button class="text-button" type="button" data-view="transactions">Lihat semua <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="transaction-list" id="recentList"></div>
+          </section>
+        </section>
+
+        <section class="view is-hidden" id="transactionsView" aria-label="Daftar transaksi">
+          <section class="panel transactions-panel">
+            <div class="panel-heading transactions-heading">
+              <div>
+                <p class="eyebrow">CATATAN KEUANGAN</p>
+                <h2>Semua transaksi</h2>
+              </div>
+              <button class="button button-secondary" id="exportButton" type="button">
+                <span aria-hidden="true">↓</span>
+                <span>Ekspor CSV</span>
+              </button>
+            </div>
+            <div class="filters">
+              <label class="search-field">
+                <span aria-hidden="true">⌕</span>
+                <input id="searchInput" type="search" placeholder="Cari transaksi..." aria-label="Cari transaksi" />
+              </label>
+              <label class="select-field">
+                <span class="sr-only">Jenis transaksi</span>
+                <select id="typeFilter">
+                  <option value="all">Semua jenis</option>
+                  <option value="income">Pemasukan</option>
+                  <option value="expense">Pengeluaran</option>
+                </select>
+              </label>
+              <label class="select-field">
+                <span class="sr-only">Kategori transaksi</span>
+                <select id="categoryFilter">
+                  <option value="all">Semua kategori</option>
+                </select>
+              </label>
+            </div>
+            <div class="transaction-list all-transactions" id="allTransactionsList"></div>
+            <p class="results-count" id="resultsCount"></p>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="transaction-dialog" id="transactionDialog" aria-labelledby="dialogTitle">
+      <form id="transactionForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">CATATAN BARU</p>
+            <h2 id="dialogTitle">Tambah transaksi</h2>
+          </div>
+          <button class="icon-button" id="closeDialogButton" type="button" aria-label="Tutup">×</button>
+        </div>
+        <div class="type-switch" role="group" aria-label="Jenis transaksi">
+          <button class="type-option is-selected" type="button" data-type="expense">Pengeluaran</button>
+          <button class="type-option" type="button" data-type="income">Pemasukan</button>
+        </div>
+        <input id="transactionType" type="hidden" value="expense" />
+        <label class="form-field">
+          <span>Nominal</span>
+          <span class="amount-input"><span>Rp</span><input id="amountInput" type="number" min="1" step="1" inputmode="numeric" placeholder="0" required /></span>
+        </label>
+        <label class="form-field">
+          <span>Nama transaksi</span>
+          <input id="descriptionInput" type="text" maxlength="80" placeholder="Contoh: Belanja mingguan" required />
+        </label>
+        <div class="form-row">
+          <label class="form-field">
+            <span>Kategori</span>
+            <select id="categoryInput" required></select>
+          </label>
+          <label class="form-field">
+            <span>Tanggal</span>
+            <input id="dateInput" type="date" required />
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="cancelDialogButton" type="button">Batal</button>
+          <button class="button button-primary" id="saveTransactionButton" type="submit">Simpan transaksi</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
